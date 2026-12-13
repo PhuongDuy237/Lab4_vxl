@@ -1,0 +1,122 @@
+#include "scheduler.h"
+#include "main.h"
+
+#define SCH_NO_TASK  (-1)
+
+static SCH_Task tasks[SCH_MAX_TASKS];
+static int32_t queueHead = SCH_NO_TASK;
+static uint32_t nextTaskID = 0;
+
+/*
+ * Chen task vao hang doi delta.
+ * Phai goi khi ngat TIM2 dang bi chan.
+ */
+static void SCH_InsertTask(int32_t index, uint32_t delay)
+{
+    int32_t current = queueHead;
+    int32_t previous = SCH_NO_TASK;
+
+    while (current != SCH_NO_TASK && delay >= tasks[current].delay)
+    {
+        delay -= tasks[current].delay;
+        previous = current;
+        current = tasks[current].next;
+    }
+
+    tasks[index].delay = delay;
+    tasks[index].next = current;
+
+    if (current != SCH_NO_TASK)
+    {
+        tasks[current].delay -= delay;
+    }
+
+    if (previous == SCH_NO_TASK)
+    {
+        queueHead = index;
+    }
+    else
+    {
+        tasks[previous].next = index;
+    }
+}
+
+void SCH_Init(void)
+{
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+
+    queueHead = SCH_NO_TASK;
+    nextTaskID = 0;
+
+    for (uint32_t i = 0; i < SCH_MAX_TASKS; i++)
+    {
+        tasks[i].pTask = 0;
+        tasks[i].delay = 0;
+        tasks[i].period = 0;
+        tasks[i].taskID = SCH_INVALID_TASK_ID;
+        tasks[i].next = SCH_NO_TASK;
+    }
+
+    if (primask == 0)
+    {
+        __enable_irq();
+    }
+}
+
+uint32_t SCH_Add_Task(
+    void (*pFunction)(void),
+    uint32_t delay,
+    uint32_t period
+)
+{
+    if (pFunction == 0)
+    {
+        return SCH_INVALID_TASK_ID;
+    }
+
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+
+    int32_t index = SCH_NO_TASK;
+
+    for (int32_t i = 0; i < SCH_MAX_TASKS; i++)
+    {
+        if (tasks[i].pTask == 0)
+        {
+            index = i;
+            break;
+        }
+    }
+
+    if (index == SCH_NO_TASK)
+    {
+        if (primask == 0)
+        {
+            __enable_irq();
+        }
+
+        return SCH_INVALID_TASK_ID;
+    }
+
+    /* Bo qua gia tri danh rieng cho ID khong hop le. */
+    if (nextTaskID == SCH_INVALID_TASK_ID)
+    {
+        nextTaskID = 0;
+    }
+
+    uint32_t newID = nextTaskID++;
+
+    tasks[index].pTask = pFunction;
+    tasks[index].period = period;
+    tasks[index].taskID = newID;
+
+    SCH_InsertTask(index, delay);
+
+    if (primask == 0)
+    {
+        __enable_irq();
+    }
+
+    return newID;
+}

@@ -1,0 +1,9 @@
+scheduler.c:36:16:SCH_TimeBefore	16	static
+scheduler.c:45:16:SCH_IsDue	16	static
+scheduler.c:56:13:SCH_InsertTask	24	static
+scheduler.c:89:13:SCH_RemoveFromQueue	24	static
+scheduler.c:124:6:SCH_Init	24	static,ignoring_inline_asm
+scheduler.c:159:6:SCH_Update	4	static
+scheduler.c:172:10:SCH_Add_Task	48	static,ignoring_inline_asm
+scheduler.c:252:6:SCH_Dispatch_Tasks	40	static,ignoring_inline_asm
+scheduler.c:349:9:SCH_Delete_Task	32	static,ignoring_inline_asm
